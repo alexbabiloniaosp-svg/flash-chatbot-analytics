@@ -1,0 +1,14 @@
+# Entorno virtual
+.venv/
+
+# Credenciales (NUNCA se suben)
+.env
+
+# Archivos temporales
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+
+# Datos grandes (se regeneran con el script)
+data/raw/*.csv
+data/processed/*.csv
