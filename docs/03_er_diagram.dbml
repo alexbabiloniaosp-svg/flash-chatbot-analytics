@@ -1,0 +1,105 @@
+Project flash_chatbot {
+  database_type: 'SQL Server'
+  Note: 'Flash Telecom S.A. - Monitoreo del chatbot Flashy'
+}
+
+Table dim_cliente {
+  cliente_id int [pk]
+  segmento varchar(20) [note: 'Hogar, Pyme, Corporativo']
+  plan varchar(30)
+  ciudad varchar(50)
+  fecha_alta date
+}
+
+Table dim_canal {
+  canal_id int [pk]
+  nombre_canal varchar(20) [note: 'Web, App, WhatsApp, Teams']
+}
+
+Table dim_intencion {
+  intencion_id int [pk]
+  nombre_intencion varchar(50)
+  area varchar(30)
+}
+
+Table dim_modelo_llm {
+  modelo_id int [pk]
+  nombre_modelo varchar(30)
+  version varchar(10)
+  precio_1k_tokens_entrada decimal(8,5)
+  precio_1k_tokens_salida decimal(8,5)
+  fecha_despliegue date
+}
+
+Table dim_documento {
+  documento_id int [pk]
+  titulo varchar(150)
+  categoria varchar(30)
+  fecha_ultima_actualizacion date
+  estado varchar(15) [note: 'Vigente, Obsoleto']
+}
+
+Table dim_tipo_error {
+  tipo_error_id int [pk]
+  codigo_error varchar(20)
+  categoria_error varchar(20) [note: 'RAG, LLM, Infraestructura, Timeout']
+  descripcion varchar(150)
+  severidad varchar(10) [note: 'Baja, Media, Alta, Critica']
+}
+
+Table fact_conversaciones {
+  conversacion_id int [pk]
+  cliente_id int [ref: > dim_cliente.cliente_id]
+  canal_id int [ref: > dim_canal.canal_id]
+  intencion_id int [ref: > dim_intencion.intencion_id]
+  fecha_hora_inicio datetime
+  fecha_hora_fin datetime
+  num_mensajes int
+  resuelta bit
+  escalada_humano bit
+  abandonada bit
+  csat tinyint [null, note: '1 a 5; nulo si no respondio la encuesta']
+}
+
+Table fact_mensajes {
+  mensaje_id int [pk]
+  conversacion_id int [ref: > fact_conversaciones.conversacion_id]
+  modelo_id int [ref: > dim_modelo_llm.modelo_id]
+  tipo_error_id int [null, ref: > dim_tipo_error.tipo_error_id]
+  fecha_hora datetime
+  num_turno int
+  estado_respuesta varchar(15) [note: 'Respondida, Sin respuesta, Error']
+  tokens_entrada int
+  tokens_salida int
+  latencia_recuperacion_ms int
+  latencia_llm_ms int
+  latencia_total_ms int
+  respuesta_fundamentada bit [null]
+  feedback smallint [null, note: '1 = pulgar arriba, -1 = pulgar abajo']
+}
+
+Table fact_recuperaciones {
+  recuperacion_id int [pk]
+  mensaje_id int [ref: > fact_mensajes.mensaje_id]
+  documento_id int [ref: > dim_documento.documento_id]
+  posicion tinyint [note: '1, 2 o 3']
+  score_similitud decimal(4,3)
+  es_relevante bit
+}
+
+Table fact_incidentes {
+  incidente_id int [pk]
+  servicio varchar(20)
+  fecha_hora_inicio datetime
+  fecha_hora_fin datetime
+  severidad varchar(10)
+  causa varchar(100)
+}
+
+Table fact_disponibilidad {
+  check_id int [pk]
+  fecha_hora datetime
+  servicio varchar(20) [note: 'API, Recuperador, LLM']
+  estado varchar(5) [note: 'UP, DOWN']
+  tiempo_respuesta_ms int [null]
+}
